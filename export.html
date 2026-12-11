@@ -1,0 +1,62 @@
+<!doctype html><html><head><meta charset="utf-8">
+<script type="importmap">{ "imports": { "three": "./node_modules/three/build/three.module.js", "three/addons/": "./node_modules/three/examples/jsm/" } }</script>
+</head><body><script type="module">
+import * as THREE from 'three';
+import { GLTFExporter } from 'three/addons/exporters/GLTFExporter.js';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { PARAMS, SEAT_PALETTE, SEAT_COLOR_NAMES, STANDS, TIER_NAMES, computeLayout, buildSeats, buildStructure, buildSurroundings, seatGeometryLow } from './src/core.mjs';
+const P = PARAMS, layout = computeLayout(P), data = buildSeats(P, layout);
+const { group } = buildStructure(P, layout, data);
+const env = buildSurroundings(P, layout, { bounds: 1800, noHorizon: true }).group;
+
+// InstancedMesh -> renklere göre birleştirilmiş Mesh (SketchUp/Collada uyumu için)
+function bake(root) {
+  const list = []; root.traverse((o) => { if (o.isInstancedMesh) list.push(o); });
+  const m4 = new THREE.Matrix4(), c = new THREE.Color();
+  list.forEach((im) => {
+    const byCol = {};
+    for (let i = 0; i < im.count; i++) {
+      im.getMatrixAt(i, m4); const key = im.instanceColor ? (im.getColorAt(i, c), c.getHex()) : im.material.color.getHex();
+      const g = im.geometry.clone(); if (g.attributes.uv) g.deleteAttribute('uv'); g.applyMatrix4(m4); (byCol[key] ||= []).push(g);
+    }
+    const out = new THREE.Group(); out.name = im.name;
+    Object.entries(byCol).forEach(([hex, gs], k) => {
+      const geo = mergeGeometries(gs.map((g) => g.index ? g.toNonIndexed() : g));
+      const mat = new THREE.MeshLambertMaterial({ color: +hex, name: `${im.name}_${k}` });
+      const m = new THREE.Mesh(geo, mat); m.name = `${im.name}_${k}`; out.add(m);
+    });
+    im.parent.add(out); im.parent.remove(im);
+  });
+}
+bake(group); bake(env);
+
+const low = seatGeometryLow();
+const lp = low.attributes.position.array, ln = low.attributes.normal.array, li = low.index.array;
+const groups = {};
+data.seats.forEach((s, i) => { const b = data.blocks[s.block]; const k = `${b.si}|${b.tier}|${s.color}`; (groups[k] ||= []).push(i); });
+const seatMats = SEAT_PALETTE.map((col, i) => new THREE.MeshLambertMaterial({ color: col, side: THREE.DoubleSide, name: `Koltuk_${SEAT_COLOR_NAMES[i].replace(/ /g, '_')}` }));
+const seatsG = new THREE.Group(); seatsG.name = 'Koltuklar';
+const tierCode = ['ALT', 'LOCA', 'UST'];
+for (const k in groups) {
+  const [seg, tier, color] = k.split('|').map(Number); const ids = groups[k];
+  const nv = lp.length / 3, ni = li.length;
+  const pos = new Float32Array(ids.length * nv * 3), nor = new Float32Array(ids.length * nv * 3), idx = new Uint32Array(ids.length * ni);
+  ids.forEach((si, j) => { const s = data.seats[si]; const c = Math.cos(s.yaw), sn = Math.sin(s.yaw);
+    for (let v = 0; v < nv; v++) { const x = lp[v*3], y = lp[v*3+1], z = lp[v*3+2];
+      const o = (j*nv+v)*3; pos[o] = s.x + x*c + z*sn; pos[o+1] = s.y + y; pos[o+2] = s.z - x*sn + z*c;
+      const nx = ln[v*3], ny = ln[v*3+1], nz = ln[v*3+2]; nor[o] = nx*c + nz*sn; nor[o+1] = ny; nor[o+2] = -nx*sn + nz*c; }
+    for (let t = 0; t < ni; t++) idx[j*ni+t] = li[t] + j*nv; });
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.BufferAttribute(nor, 3)); g.setIndex(new THREE.BufferAttribute(idx, 1));
+  const m = new THREE.Mesh(g, seatMats[color]); m.name = `Koltuk_${STANDS[seg].short}_${tierCode[tier]}_${SEAT_COLOR_NAMES[color].replace(/ /g, '_')}`;
+  seatsG.add(m);
+}
+group.add(seatsG);
+const exp = new GLTFExporter();
+const b64 = (buf) => { const u = new Uint8Array(buf); let s = ''; for (let i = 0; i < u.length; i += 0x8000) s += String.fromCharCode.apply(null, u.subarray(i, i + 0x8000)); return btoa(s); };
+const sc1 = new THREE.Scene(); sc1.add(group);
+const glb = await exp.parseAsync(sc1, { binary: true, maxTextureSize: 2048 });
+const sc2 = new THREE.Scene(); sc2.add(env);
+const glbEnv = await exp.parseAsync(sc2, { binary: true });
+const seatRows = data.seats.map((s) => { const b = data.blocks[s.block]; return [b.code, b.stand, TIER_NAMES[b.tier], b.letter, s.row + 1, s.num, s.x, s.y, s.z, s.ex, s.ey, s.ez, s.yaw, SEAT_COLOR_NAMES[s.color]]; });
+window.__out = { glb: b64(glb), env: b64(glbEnv), seats: JSON.stringify(seatRows) };
+</script></body></html>

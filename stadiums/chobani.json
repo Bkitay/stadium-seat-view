@@ -1,0 +1,51 @@
+{
+  "id": "chobani",
+  "name": "Chobani Stadyumu",
+  "subtitle": {
+    "tr": "Fenerbahçe Şükrü Saraçoğlu Spor Kompleksi · Kadıköy",
+    "en": "Fenerbahçe Şükrü Saraçoğlu Sports Complex · Kadıköy, Istanbul",
+    "it": "Complesso sportivo Fenerbahçe Şükrü Saraçoğlu · Kadıköy, Istanbul",
+    "es": "Complejo deportivo Fenerbahçe Şükrü Saraçoğlu · Kadıköy, Estambul"
+  },
+  "geo": { "lat": 40.9876, "lon": 29.0369, "tz": 3 },
+  "north": "osm",
+  "surroundings": "kadikoy",
+  "currency": "TRY",
+  "params": {
+    "pitch": { "L": 105, "W": 68 },
+    "inner": { "a": 61, "b": 42, "r": 6 },
+    "lower": { "rows": 22, "tread": 0.8, "h0": 1.6 },
+    "upper": { "rows": 27, "tread": 0.76 }
+  },
+  "stands": [
+    { "name": "Fenerium", "short": "FEN", "lowerBlocks": 9, "upperBlocks": 9, "lowerFirst": "A", "upperFirst": "A", "colors": [3, 3, 3], "price": [2200, 9500, 1400] },
+    { "name": "Kuzey", "short": "KUZ", "lowerBlocks": 8, "upperBlocks": 8, "lowerFirst": "I", "upperFirst": "A", "colors": [1, 1, 2], "price": [1100, 0, 800] },
+    { "name": "Maraton", "short": "MAR", "lowerBlocks": 9, "upperBlocks": 9, "lowerFirst": "A", "upperFirst": "A", "colors": [1, 1, 1], "price": [2400, 9500, 1600] },
+    { "name": "Spor Toto", "short": "STO", "lowerBlocks": 8, "upperBlocks": 8, "lowerFirst": "I", "upperFirst": "A", "colors": [1, 1, 2], "price": [1100, 0, 800] }
+  ],
+  "loge": { "stands": [2, 0], "span": [0.12, 0.88], "blocks": 7, "price": 9500 },
+  "seatPalette": ["#f2c21a", "#1d2a5e", "#2c48a6", "#151c36", "#6b7280"],
+  "seatColorNames": ["sarı", "lacivert", "kral mavisi", "koyu lacivert", "gri"],
+  "seatTexts": [
+    { "stand": 2, "tier": 2, "text": "FENERBAHÇE", "u": [0.12, 0.88], "v": [0.2, 0.92], "on": 0, "off": 1 },
+    { "stand": 3, "tier": 0, "text": "SPORTOTO", "u": [0.1, 0.9], "v": [0.22, 0.84], "on": 0, "off": 1 }
+  ],
+  "categories": {
+    "FEN-0-E": "vip", "FEN-2-E": "basin",
+    "KUZ-0-N": "misafir-kismen", "KUZ-0-O": "misafir", "KUZ-0-P": "misafir",
+    "KUZ-2-F": "misafir-kismen", "KUZ-2-G": "misafir", "KUZ-2-H": "misafir"
+  },
+  "categoryPrices": { "vip": 6500, "misafir": 950, "misafir-kismen": 950 },
+  "tunnel": true,
+  "decor": {
+    "pylons": true,
+    "pylonBoard": { "line1": "Mustafa Kemal", "line2": "ATATÜRK" },
+    "roofTexts": ["MUSTAFA KEMAL", "ATATÜRK"],
+    "pitchText": "Chobani Stadyumu",
+    "boardText": "KOLTUK GÖRÜNÜMÜ",
+    "fasciaText": "SARI  ·  LACİVERT"
+  },
+  "start": { "stand": "MAR", "tier": 0, "block": "E" },
+  "embed": { "allowedOrigins": [] },
+  "analytics": { "endpoint": "" }
+}

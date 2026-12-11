@@ -1,0 +1,190 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Koltuk Görünümü · Analitik Rapor</title>
+<style>
+:root { --bg: #f2f4f7; --surface: #fff; --fg: #121826; --muted: #5a6476; --line: #dde1e8; --accent: #0d7a45; --warn: #b26a00; --bad: #c0283f; --heat0: #eef2f7; --heat1: #ff7a1a; }
+:root:not([data-theme="light"]) { color-scheme: light dark; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --bg: #0f131a; --surface: #171c25; --fg: #e8ecf2; --muted: #9aa3b2; --line: #2a3140; --heat0: #222a36; } }
+:root[data-theme="dark"] { --bg: #0f131a; --surface: #171c25; --fg: #e8ecf2; --muted: #9aa3b2; --line: #2a3140; --heat0: #222a36; }
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--fg); font: 14px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+main { max-width: 1120px; margin: 0 auto; padding: 24px 16px 48px; }
+header { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: space-between; margin-bottom: 16px; }
+h1 { margin: 0; font-size: 24px; letter-spacing: -.01em; }
+h2 { font-size: 15px; margin: 0 0 10px; }
+.sub { color: var(--muted); margin: 2px 0 0; }
+.tools { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+button, label.file, select { font: 600 13px system-ui, sans-serif; height: 36px; padding: 0 12px; border-radius: 9px; border: 1px solid var(--line); background: var(--surface); color: var(--fg); cursor: pointer; display: inline-flex; align-items: center; }
+label.file input { display: none; }
+.banner { background: color-mix(in srgb, var(--warn) 14%, var(--surface)); border: 1px solid color-mix(in srgb, var(--warn) 40%, transparent); color: var(--fg); padding: 10px 14px; border-radius: 10px; margin-bottom: 16px; font-weight: 600; }
+.kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; margin-bottom: 16px; }
+.kpi, .card { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 14px; }
+.kpi b { display: block; font-size: 26px; font-variant-numeric: tabular-nums; }
+.kpi span { color: var(--muted); font-size: 12px; }
+.grid { display: grid; grid-template-columns: 1.2fr 1fr; gap: 12px; margin-bottom: 12px; }
+@media (max-width: 820px) { .grid { grid-template-columns: 1fr; } }
+table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+th, td { text-align: left; padding: 7px 6px; border-bottom: 1px solid var(--line); }
+th { color: var(--muted); font-weight: 600; font-size: 12px; }
+td.n, th.n { text-align: right; }
+.bar { height: 8px; border-radius: 4px; background: var(--accent); min-width: 2px; }
+.tag { font-size: 11px; font-weight: 700; padding: 2px 7px; border-radius: 99px; white-space: nowrap; }
+.tag.hi { background: color-mix(in srgb, var(--bad) 16%, transparent); color: var(--bad); }
+.tag.ok { background: color-mix(in srgb, var(--accent) 16%, transparent); color: var(--accent); }
+.heat { display: grid; gap: 10px; }
+.heat .row { display: grid; grid-template-columns: 150px 1fr; gap: 8px; align-items: center; }
+.heat .cells { display: flex; gap: 3px; flex-wrap: wrap; }
+.heat .cell { width: 30px; height: 26px; border-radius: 5px; display: grid; place-items: center; font: 700 11px system-ui; color: #1a1a1a; }
+.lbl { color: var(--muted); font-size: 12px; }
+.scroll { overflow-x: auto; }
+footer { color: var(--muted); font-size: 12px; margin-top: 18px; }
+.empty { color: var(--muted); padding: 30px; text-align: center; }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <div><h1 data-t="title"></h1><p class="sub" id="sub"></p></div>
+    <div class="tools">
+      <label class="file"><input type="file" id="file" accept=".json,.ndjson,.txt,application/json"><span data-t="load"></span></label>
+      <button type="button" id="sampleBtn" data-t="sample"></button>
+      <button type="button" id="csvBtn" data-t="csv"></button>
+      <select id="lang" aria-label="Dil / Language"><option value="tr">TR</option><option value="en">EN</option></select>
+    </div>
+  </header>
+  <div class="banner" id="banner" hidden></div>
+  <div id="out"></div>
+  <footer data-t="privacy"></footer>
+</main>
+<script>
+const SAMPLE = /*SAMPLE*/;
+const T = {
+  tr: { title: 'Koltuk Görünümü · Analitik Rapor', load: 'Veri dosyası yükle', sample: 'Örnek veriyi göster', csv: 'Blok tablosunu indir (CSV)',
+    sampleBanner: 'ÖRNEK VERİ — gerçek kullanıcı verisi değildir; raporun nasıl görüneceğini gösterir.', sub: (n, a, b) => `${n} olay · ${a} – ${b}`,
+    sessions: 'Oturum', selections: 'Koltuk seçimi', views: 'Koltuktan bakış', checkouts: 'Satın almaya geçiş', conv: 'Oturum başına dönüşüm', loca: 'Loca görüntüleme',
+    byStand: 'Tribünlere göre', stand: 'Tribün', interest: 'İlgi', conversion: 'Dönüşüm', blocks: 'Blok bazında ilgi ve dönüşüm', block: 'Blok', price: 'Ort. fiyat',
+    flagHi: 'çok bakılıyor, az alınıyor', flagOk: 'iyi dönüşüyor', heat: 'Isı haritası: blok başına ilgi (seçim + koltuktan bakış)', tierNames: { ALT: 'Alt', LOCA: 'Loca', UST: 'Üst' },
+    insights: 'Öne çıkanlar', ins1: (b) => `En çok ilgi gören blok: ${b}.`, ins2: (l) => `İlgisi yüksek ama dönüşümü düşük bloklar: ${l}. Fiyat, görüş açısı ya da bilgilendirme gözden geçirilebilir.`,
+    ins3: (p) => `Ziyaretlerin %${p}'i telefon/tabletten.`, ins4: (l) => `Dil dağılımı: ${l}.`, none: 'yok',
+    empty: 'Veri yok. Bir olay dosyası yükleyin ya da örnek veriyi görüntüleyin.', bad: 'Dosya okunamadı: JSON dizi, {events: [...]} ya da satır başına bir olay (NDJSON) bekleniyor.',
+    privacy: 'Gizlilik: olaylarda ad, e-posta, telefon, IP ya da çerez yoktur. Her sayfa açılışı rastgele bir oturum kimliği üretir ve kaydedilmez. Tarayıcısında "izlenmeyi kapat" (Do Not Track) açık olan ziyaretçiler hiç sayılmaz. Bu sayfa dosyayı yalnızca bu tarayıcıda işler; hiçbir yere göndermez.' },
+  en: { title: 'Seat View · Analytics Report', load: 'Load data file', sample: 'Show sample data', csv: 'Download block table (CSV)',
+    sampleBanner: 'SAMPLE DATA — not real user data; shows what the report looks like.', sub: (n, a, b) => `${n} events · ${a} – ${b}`,
+    sessions: 'Sessions', selections: 'Seat selections', views: 'Views from seat', checkouts: 'Proceeded to purchase', conv: 'Conversion per session', loca: 'Box views',
+    byStand: 'By stand', stand: 'Stand', interest: 'Interest', conversion: 'Conversion', blocks: 'Interest and conversion by block', block: 'Block', price: 'Avg. price',
+    flagHi: 'viewed a lot, bought little', flagOk: 'converts well', heat: 'Heat map: interest per block (selections + views from seat)', tierNames: { ALT: 'Lower', LOCA: 'Box', UST: 'Upper' },
+    insights: 'Highlights', ins1: (b) => `Most viewed block: ${b}.`, ins2: (l) => `High interest but low conversion: ${l}. Price, sightline or information may be worth reviewing.`,
+    ins3: (p) => `${p}% of visits are from phones or tablets.`, ins4: (l) => `Languages: ${l}.`, none: 'none',
+    empty: 'No data. Load an event file or show the sample data.', bad: 'Could not read the file: expected a JSON array, {events: [...]} or one event per line (NDJSON).',
+    privacy: 'Privacy: events contain no names, emails, phone numbers, IP addresses or cookies. Each page load creates a random session ID that is not stored. Visitors with Do Not Track enabled are not counted. This page processes the file only in this browser and sends it nowhere.' },
+};
+let L = (navigator.language || 'tr').slice(0, 2) === 'tr' ? 'tr' : 'en';
+const t = (k, ...a) => { const v = T[L][k]; return typeof v === 'function' ? v(...a) : v; };
+const $ = (id) => document.getElementById(id);
+let DATA = null, IS_SAMPLE = false, ROWS = [];
+function el(tag, attrs = {}, ...kids) {
+  const e = document.createElement(tag);
+  for (const k in attrs) { if (k === 'class') e.className = attrs[k]; else if (k === 'style') e.setAttribute('style', attrs[k]); else e.setAttribute(k, attrs[k]); }
+  kids.flat().forEach((c) => e.append(c instanceof Node ? c : document.createTextNode(String(c))));
+  return e;
+}
+const nf = (v, d = 0) => Number(v).toLocaleString(L === 'tr' ? 'tr-TR' : 'en-GB', { maximumFractionDigits: d, minimumFractionDigits: d });
+const pct = (v) => nf(v * 100, 1) + '%';
+// yalnızca beklenen alanlar, beklenen türlerde alınır (dosya güvenilmez kabul edilir)
+const SAFE = /^[A-Za-z0-9_.:-]{1,40}$/;
+const BLOCK = /^[A-Z]{2,4}-(ALT|LOCA|UST)-[A-Z]$/, SEAT = /^[A-Z]{2,4}-(ALT|LOCA|UST)-[A-Z]-\d{2,3}-\d{2,3}$/;
+const MAX_BLOCKS = 3000;   // gerçek bir statta birkaç yüz blok olur; fazlası bozuk ya da kötü niyetli dosyadır
+function clean(e) {
+  if (!e || typeof e !== 'object' || typeof e.type !== 'string' || !SAFE.test(e.type)) return null;
+  const o = { type: e.type, ts: Number(e.ts) || 0, sid: SAFE.test(String(e.sid || '')) ? String(e.sid) : '-' };
+  for (const k of ['stand', 'lang', 'device']) if (typeof e[k] === 'string' && SAFE.test(e[k])) o[k] = e[k];
+  if (typeof e.block === 'string' && BLOCK.test(e.block)) o.block = e.block;
+  if (typeof e.seat === 'string' && SEAT.test(e.seat)) o.seat = e.seat;
+  if (typeof e.price === 'number' && isFinite(e.price)) o.price = e.price;
+  return o;
+}
+function parse(text) {
+  text = text.trim(); let arr;
+  try { const j = JSON.parse(text); arr = Array.isArray(j) ? j : Array.isArray(j.events) ? j.events : null; }
+  catch (e) { arr = text.split(/\r?\n/).filter(Boolean).map((l) => { try { return JSON.parse(l); } catch (e2) { return null; } }); }
+  if (!arr) throw new Error('bad');
+  const ev = arr.slice(0, 2000000).map(clean).filter(Boolean);
+  if (!ev.length) throw new Error('bad');
+  return ev;
+}
+function analyse(ev) {
+  const sessions = new Set(ev.map((e) => e.sid)), by = (type) => ev.filter((e) => e.type === type);
+  const sel = by('seat'), views = by('seat_view'), co = by('checkout'), opens = by('open');
+  const blockOf = (e) => e.block || (e.seat ? e.seat.split('-').slice(0, 3).join('-') : null);
+  const B = new Map(), dummy = { sel: 0, views: 0, co: 0, priceSum: 0, priceN: 0 };
+  const get = (k) => { if (!B.has(k)) { if (B.size >= MAX_BLOCKS) return dummy; B.set(k, { key: k, sel: 0, views: 0, co: 0, priceSum: 0, priceN: 0 }); } return B.get(k); };
+  sel.forEach((e) => { const k = blockOf(e); if (!k) return; const b = get(k); b.sel++; if (e.price != null) { b.priceSum += e.price; b.priceN++; } });
+  views.forEach((e) => { const k = blockOf(e); if (k) get(k).views++; });
+  co.forEach((e) => { const k = blockOf(e); if (k) get(k).co++; });
+  const rows = [...B.values()].map((b) => ({ ...b, interest: b.sel + b.views, conv: b.sel ? b.co / b.sel : 0, price: b.priceN ? b.priceSum / b.priceN : null }))
+    .sort((a, b) => b.interest - a.interest);
+  const convs = rows.filter((r) => r.sel >= 5).map((r) => r.conv).sort((a, b) => a - b), med = convs.length ? convs[Math.floor(convs.length / 2)] : 0;
+  const topI = rows.length ? rows[Math.floor(rows.length * 0.3)]?.interest ?? 0 : 0;
+  rows.forEach((r) => { r.flag = r.sel >= 5 && r.interest >= topI && r.conv < med * 0.6 ? 'hi' : r.sel >= 5 && r.conv > med * 1.4 ? 'ok' : ''; });
+  const S = new Map();
+  rows.forEach((r) => { const k = r.key.split('-')[0]; if (!S.has(k)) S.set(k, { key: k, interest: 0, sel: 0, co: 0 }); const s = S.get(k); s.interest += r.interest; s.sel += r.sel; s.co += r.co; });
+  const langSess = new Map(); opens.forEach((e) => { if (!e.lang) return; if (!langSess.has(e.lang)) langSess.set(e.lang, new Set()); langSess.get(e.lang).add(e.sid); });
+  const langs = new Map([...langSess].map(([k, v]) => [k, v.size]));
+  const touch = opens.filter((e) => e.device === 'touch').length;
+  const ts = ev.map((e) => e.ts).filter(Boolean).sort((a, b) => a - b);
+  return { n: ev.length, sessions: sessions.size, sel: sel.length, views: views.length, co: co.length, loca: by('loca_view').length, rows,
+    stands: [...S.values()].sort((a, b) => b.interest - a.interest).slice(0, 12), langs, touchShare: opens.length ? touch / opens.length : 0, from: ts[0], to: ts[ts.length - 1] };
+}
+function render() {
+  document.documentElement.lang = L; $('lang').value = L;
+  document.querySelectorAll('[data-t]').forEach((e) => (e.textContent = t(e.dataset.t)));
+  const out = $('out'); out.textContent = '';
+  $('banner').hidden = !IS_SAMPLE; $('banner').textContent = t('sampleBanner');
+  if (!DATA) { $('sub').textContent = ''; out.append(el('div', { class: 'card empty' }, t('empty'))); return; }
+  const A = analyse(DATA); ROWS = A.rows;
+  const d = (v) => (v ? new Date(v).toLocaleDateString(L === 'tr' ? 'tr-TR' : 'en-GB') : '–');
+  $('sub').textContent = t('sub', nf(A.n), d(A.from), d(A.to));
+  out.append(el('div', { class: 'kpis' },
+    [['sessions', A.sessions], ['selections', A.sel], ['views', A.views], ['checkouts', A.co], ['loca', A.loca]].map(([k, v]) => el('div', { class: 'kpi' }, el('b', {}, nf(v)), el('span', {}, t(k)))),
+    el('div', { class: 'kpi' }, el('b', {}, pct(A.sessions ? A.co / A.sessions : 0)), el('span', {}, t('conv')))));
+  const maxS = A.stands.reduce((m, s) => Math.max(m, s.interest), 1);
+  const standTable = el('table', {}, el('thead', {}, el('tr', {}, el('th', {}, t('stand')), el('th', {}, t('interest')), el('th', { class: 'n' }, t('selections')), el('th', { class: 'n' }, t('checkouts')), el('th', { class: 'n' }, t('conversion')))),
+    el('tbody', {}, A.stands.map((s) => el('tr', {}, el('td', {}, s.key), el('td', { style: 'width:40%' }, el('div', { class: 'bar', style: `width:${(s.interest / maxS * 100).toFixed(1)}%` })), el('td', { class: 'n' }, nf(s.sel)), el('td', { class: 'n' }, nf(s.co)), el('td', { class: 'n' }, pct(s.sel ? s.co / s.sel : 0))))));
+  const hi = A.rows.filter((r) => r.flag === 'hi').slice(0, 5).map((r) => r.key);
+  const langTot = [...A.langs.values()].reduce((a, b) => a + b, 0);
+  const langs = [...A.langs].sort((a, b) => b[1] - a[1]).slice(0, 8).map(([k, v]) => `${k.toUpperCase()} ${pct(v / Math.max(1, langTot))}`).join(', ');
+  const ins = el('ul', {}, A.rows[0] ? el('li', {}, t('ins1', A.rows[0].key)) : '', el('li', {}, t('ins2', hi.length ? hi.join(', ') : t('none'))), el('li', {}, t('ins3', nf(A.touchShare * 100))), langs ? el('li', {}, t('ins4', langs)) : '');
+  out.append(el('div', { class: 'grid' }, el('div', { class: 'card' }, el('h2', {}, t('byStand')), standTable), el('div', { class: 'card' }, el('h2', {}, t('insights')), ins)));
+  // ısı haritası: tribün + kat satırları, blok hücreleri
+  const maxB = A.rows.reduce((m, r) => Math.max(m, r.interest), 1), groups = new Map();
+  A.rows.forEach((r) => { const [st, tier, letter] = r.key.split('-'); const g = `${st}-${tier}`; if (!groups.has(g)) groups.set(g, []); groups.get(g).push({ ...r, letter }); });
+  const heat = el('div', { class: 'heat' }, [...groups.entries()].sort().map(([g, list]) => {
+    const [st, tier] = g.split('-');
+    return el('div', { class: 'row' }, el('div', { class: 'lbl' }, `${st} · ${t('tierNames')[tier] || tier}`), el('div', { class: 'cells' }, list.sort((a, b) => a.letter.localeCompare(b.letter)).map((r) => {
+      const k = r.interest / maxB, c = `color-mix(in srgb, var(--heat1) ${Math.round(k * 100)}%, var(--heat0))`;
+      return el('div', { class: 'cell', style: `background:${c}`, title: `${r.key} · ${t('interest')} ${r.interest} · ${t('conversion')} ${pct(r.conv)}` }, r.letter);
+    })));
+  }));
+  out.append(el('div', { class: 'card', style: 'margin-bottom:12px' }, el('h2', {}, t('heat')), heat));
+  const bt = el('table', {}, el('thead', {}, el('tr', {}, [t('block'), t('interest'), t('selections'), t('views'), t('checkouts'), t('conversion'), t('price'), ''].map((h, i) => el('th', { class: i && i < 7 ? 'n' : '' }, h)))),
+    el('tbody', {}, A.rows.slice(0, 40).map((r) => el('tr', {}, el('td', {}, r.key), el('td', { class: 'n' }, nf(r.interest)), el('td', { class: 'n' }, nf(r.sel)), el('td', { class: 'n' }, nf(r.views)), el('td', { class: 'n' }, nf(r.co)), el('td', { class: 'n' }, pct(r.conv)), el('td', { class: 'n' }, r.price == null ? '–' : nf(r.price)),
+      el('td', {}, r.flag ? el('span', { class: 'tag ' + r.flag }, r.flag === 'hi' ? t('flagHi') : t('flagOk')) : '')))));
+  out.append(el('div', { class: 'card scroll' }, el('h2', {}, t('blocks')), bt));
+}
+function load(ev, sample) { DATA = ev; IS_SAMPLE = sample; render(); }
+$('file').onchange = async (e) => { const f = e.target.files[0]; if (!f) return; try { load(parse(await f.text()), false); } catch (err) { DATA = null; IS_SAMPLE = false; render(); $('out').prepend(el('div', { class: 'banner' }, t('bad'))); } };
+$('sampleBtn').onclick = () => load(SAMPLE.events.map(clean).filter(Boolean), true);
+$('lang').onchange = (e) => { L = e.target.value; render(); };
+$('csvBtn').onclick = () => {
+  if (!ROWS.length) return;
+  const q = (v) => { let x = String(v); if (/^[=+\-@\t\r]/.test(x)) x = "'" + x; return `"${x.replace(/"/g, '""')}"`; };   // tablo programında formül olarak çalışmasın
+  const csv = ['block,interest,selections,views,checkouts,conversion,avg_price'].concat(ROWS.map((r) => [q(r.key), r.interest, r.sel, r.views, r.co, r.conv.toFixed(4), r.price == null ? '' : r.price.toFixed(0)].join(','))).join('\n');
+  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob(['﻿' + csv], { type: 'text/csv' })); a.download = 'koltuk_gorunumu_bloklar.csv'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+};
+load(SAMPLE.events ? SAMPLE.events.map(clean).filter(Boolean) : [], true);
+</script>
+</body>
+</html>

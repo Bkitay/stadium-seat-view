@@ -1,0 +1,36 @@
+{
+  "id": "ornek-arena",
+  "name": "Örnek Arena",
+  "subtitle": {
+    "tr": "Kurgusal örnek stat · hızlı kurulum gösterimi",
+    "en": "Fictional sample stadium · quick setup demo",
+    "it": "Stadio di esempio immaginario · demo di configurazione rapida",
+    "es": "Estadio de ejemplo ficticio · demostración de configuración rápida"
+  },
+  "geo": { "lat": 45.4642, "lon": 9.19, "tz": 1 },
+  "north": 20,
+  "surroundings": "plain",
+  "currency": "EUR",
+  "params": {
+    "pitch": { "L": 105, "W": 68 },
+    "inner": { "a": 59, "b": 40, "r": 10 },
+    "lower": { "rows": 18 },
+    "upper": { "rows": 16 }
+  },
+  "stands": [
+    { "name": "Tribuna Ovest", "short": "OVE", "lowerBlocks": 8, "upperBlocks": 6, "colors": [1, 1, 1], "price": [70, 160, 45] },
+    { "name": "Curva Nord", "short": "NOR", "lowerBlocks": 6, "upperBlocks": 4, "colors": [2, 2, 2], "price": [30, 0, 22] },
+    { "name": "Tribuna Est", "short": "EST", "lowerBlocks": 8, "upperBlocks": 6, "colors": [1, 1, 1], "price": [60, 0, 40] },
+    { "name": "Curva Sud", "short": "SUD", "lowerBlocks": 6, "upperBlocks": 4, "colors": [2, 2, 2], "price": [30, 0, 22] }
+  ],
+  "loge": { "stands": [0], "span": [0.2, 0.8], "blocks": 5, "price": 240 },
+  "seatPalette": ["#ffffff", "#b3122e", "#1f1f24", "#7a0f22", "#6b7280"],
+  "seatTexts": [
+    { "stand": 2, "tier": 0, "text": "ARENA", "u": [0.2, 0.8], "v": [0.25, 0.85], "on": 0, "off": 1 }
+  ],
+  "categories": { "NOR-0-E": "misafir", "NOR-0-F": "misafir", "OVE-0-D": "vip" },
+  "categoryPrices": { "vip": 120, "misafir": 25 },
+  "tunnel": true,
+  "decor": { "pylons": false, "pitchText": "Örnek Arena", "boardText": "SEAT VIEW" },
+  "start": { "stand": "OVE", "tier": 0, "block": "D" }
+}

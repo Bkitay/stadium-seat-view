@@ -1,0 +1,11 @@
+node_modules
+out/
+*.png
+*.glb
+*.dae
+*.zip
+.DS_Store
+
+# hazır model dosyaları depoda tutulur
+!models/
+!models/*

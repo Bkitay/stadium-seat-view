@@ -1,0 +1,21 @@
+Seat View — third-party data, components and names
+
+Map data
+  © OpenStreetMap contributors, Open Database License (ODbL) 1.0
+  https://www.openstreetmap.org/copyright
+  Covers: src/osm_data.mjs and the surroundings model derived from it —
+  models/chobani_cevre_kadikoy.glb and cevre/saracoglu_cevre.dae inside
+  models/chobani_sketchup_dae.zip. Derived databases must stay under ODbL.
+
+Software
+  three.js — MIT licence (https://threejs.org)
+
+Names
+  Club, stadium and sponsor names (for example Fenerbahçe, Chobani, Spor Toto)
+  are used only to identify the real venue the prototype depicts and belong to
+  their owners. This project is not affiliated with or endorsed by any club,
+  sponsor or ticketing platform. No club crests or sponsor logos are included.
+
+Credits
+  Block layout cross-checked against the fan project saracoglu3d
+  (https://github.com/oksuzdogukan/saracoglu3d); no data or code copied.

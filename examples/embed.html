@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Koltuk Görünümü · Bilet sitesine gömme örneği</title>
+<style>
+  body { margin: 0; font: 14px/1.45 system-ui, sans-serif; background: #f4f5f7; color: #121826; }
+  main { max-width: 1200px; margin: 0 auto; padding: 16px; display: grid; grid-template-columns: 1fr 300px; gap: 16px; }
+  @media (max-width: 860px) { main { grid-template-columns: 1fr; } }
+  iframe { width: 100%; height: 640px; border: 0; border-radius: 12px; background: #dfe3ea; }
+  aside { background: #fff; border: 1px solid #dde1e8; border-radius: 12px; padding: 16px; }
+  h1 { font-size: 18px; margin: 0 0 4px; } h2 { font-size: 14px; margin: 16px 0 6px; }
+  pre { background: #f1f3f6; padding: 8px; border-radius: 8px; font-size: 11px; white-space: pre-wrap; max-height: 220px; overflow: auto; }
+  button { font: 600 13px system-ui; height: 34px; padding: 0 12px; border-radius: 8px; border: 1px solid #cfd5de; background: #fff; cursor: pointer; margin: 2px 0; }
+  #cart { font-weight: 600; color: #0d7a45; }
+</style>
+</head>
+<body>
+<!--
+  Bilet sitesine gömme örneği. Bu sayfa bir bilet platformunun koltuk seçme ekranını taklit eder.
+  Çalıştırmak için depo kökünde: npm run serve  →  http://127.0.0.1:8765/examples/embed.html
+  (file:// ile açılırsa tarayıcı köken bilgisi vermez; mesajlaşma çalışmaz.)
+
+  Mesajlar (hepsi { source: 'seatview', version: 1, type, ... }):
+    gelen  seatview:ready      { stadium, seats, languages }
+    gelen  seatview:seat       { seat, stand, standCode, tier, block, row, number, price, currency, available, live }
+    gelen  seatview:checkout   seçili koltuk, "Bu koltukla devam et" tıklanınca
+    gelen  seatview:event      { event } analitik olayı (kendi analitiğinize yazabilirsiniz)
+    giden  seatview:inventory  { reset?: 'free'|'sold', blocks?: { 'MAR-ALT-E': { price, forSale } }, sold?: [koltuk_id], free?: [koltuk_id], currency? }
+    giden  seatview:select     { seat: 'MAR-ALT-E-12-08', view?: 'seat' }
+    giden  seatview:lang       { lang: 'tr'|'en'|'it'|'es' }
+    giden  seatview:time       { date: 'YYYY-MM-DD', time: 'HH:MM' }
+  Gerçek envanter (seatview:inventory) yalnızca stat tanımındaki embed.allowedOrigins listesinden ya da aynı siteden kabul edilir.
+  Güvenlik: görünüm yalnızca kendisini açan sayfanın (ya da stat tanımındaki embed.allowedOrigins listesinin)
+  mesajlarını kabul eder ve yanıtları yalnızca o kökene gönderir. Siz de event.origin'i denetleyin.
+-->
+<main>
+  <iframe id="sv" title="Koltuk görünümü" src="../dist/index.html?embed=1&amp;lang=tr" allow="clipboard-write"></iframe>
+  <aside>
+    <h1>Örnek bilet sitesi</h1>
+    <div>Seçili koltuk: <b id="seat">–</b></div>
+    <div>Fiyat: <b id="price">–</b></div>
+    <div id="cart"></div>
+    <h2>Bilet sisteminden gönder</h2>
+    <button type="button" id="inv">Canlı envanteri gönder</button><br>
+    <button type="button" id="pick">MAR-UST-E-10-12 koltuğunu aç</button><br>
+    <button type="button" id="en">Dili İngilizce yap</button>
+    <h2>Gelen mesajlar</h2>
+    <pre id="log"></pre>
+  </aside>
+</main>
+<script>
+  const frame = document.getElementById('sv');
+  const ORIGIN = location.origin;   // görünüm aynı alanda; başka alandaysa onun kökenini yazın
+  const send = (msg) => frame.contentWindow.postMessage(msg, ORIGIN);
+  const log = (m) => { const el = document.getElementById('log'); el.textContent = JSON.stringify(m) + '\n' + el.textContent.slice(0, 4000); };
+  addEventListener('message', (e) => {
+    if (e.origin !== ORIGIN || e.source !== frame.contentWindow) return;   // yalnızca kendi görünümümüz
+    const m = e.data; if (!m || m.source !== 'seatview') return;
+    log(m);
+    if (m.type === 'seatview:seat') {
+      document.getElementById('seat').textContent = m.seat;
+      document.getElementById('price').textContent = m.price == null ? '—' : `${m.price} ${m.currency}`;
+    }
+    if (m.type === 'seatview:checkout') document.getElementById('cart').textContent = `Sepete eklendi: ${m.seat}`;
+  });
+  document.getElementById('inv').onclick = () => send({ type: 'seatview:inventory', reset: 'free',
+    blocks: { 'MAR-ALT-E': { price: 3100, forSale: true }, 'MAR-ALT-F': { forSale: false } },
+    sold: ['MAR-ALT-E-10-11', 'MAR-ALT-E-10-12', 'MAR-ALT-E-10-13'] });
+  document.getElementById('pick').onclick = () => send({ type: 'seatview:select', seat: 'MAR-UST-E-10-12', view: 'seat' });
+  document.getElementById('en').onclick = () => send({ type: 'seatview:lang', lang: 'en' });
+</script>
+</body>
+</html>

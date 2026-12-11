@@ -1,0 +1,23 @@
+{
+  "name": "stadium-seat-view",
+  "version": "1.0.0",
+  "description": "Browser-based 3D \"view from your seat\" for stadium ticketing, prototyped on Chobani Stadium (Istanbul).",
+  "scripts": {
+    "build": "python3 build.py",
+    "serve": "python3 -m http.server 8765 --bind 127.0.0.1",
+    "export": "node export.cjs && python3 tools/seats_csv.py && python3 tools/glb2dae.py out/saracoglu_ic.glb out/dae_ic && python3 tools/glb2dae.py out/saracoglu_cevre.glb out/dae_cevre",
+    "pages": "python3 build.py dist/index.html && python3 build.py dist/ornek-arena.html --stadium stadiums/ornek.json"
+  },
+  "devDependencies": {
+    "three": "0.160.0",
+    "playwright": "^1.48.0",
+    "esbuild": "0.25.12"
+  },
+  "license": "MIT",
+  "author": "Bkitay",
+  "homepage": "https://bkitay.github.io/stadium-seat-view/",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/Bkitay/stadium-seat-view.git"
+  }
+}
